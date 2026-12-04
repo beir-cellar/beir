@@ -3,7 +3,9 @@ from __future__ import annotations
 import csv
 import json
 import logging
+import math
 import os
+import random
 
 from tqdm.autonotebook import tqdm
 
@@ -66,7 +68,29 @@ class GenericDataLoader:
 
         return self.corpus, self.queries, self.qrels
 
-    def load(self, split="test") -> tuple[dict[str, dict[str, str]], dict[str, str], dict[str, dict[str, int]]]:
+    def load(
+        self,
+        split="test",
+        *,
+        query_count: int | None = None,
+        query_ratio: float | None = None,
+        seed: int | None = None,
+    ) -> tuple[dict[str, dict[str, str]], dict[str, str], dict[str, dict[str, int]]]:
+        if query_count is not None and query_ratio is not None:
+            raise ValueError("Specify either query_count or query_ratio.")
+        if query_count is not None and (
+            isinstance(query_count, bool)
+            or not isinstance(query_count, int)
+            or query_count < 1
+        ):
+            raise ValueError("query_count must be a positive integer.")
+        if query_ratio is not None and (
+            isinstance(query_ratio, bool)
+            or not isinstance(query_ratio, (int, float))
+            or not 0 < query_ratio <= 1
+        ):
+            raise ValueError("query_ratio must be in (0, 1].")
+
         self.qrels_file = os.path.join(self.qrels_folder, split + ".tsv")
         self.check(fIn=self.corpus_file, ext="jsonl")
         self.check(fIn=self.query_file, ext="jsonl")
@@ -86,9 +110,32 @@ class GenericDataLoader:
             self._load_qrels()
             self.queries = {qid: self.queries[qid] for qid in self.qrels}
             logger.info("Loaded %d %s Queries.", len(self.queries), split.upper())
-            logger.info("Query Example: %s", list(self.queries.values())[0])
+            if self.queries:
+                logger.info("Query Example: %s", next(iter(self.queries.values())))
 
-        return self.corpus, self.queries, self.qrels
+        if query_count is None and query_ratio is None:
+            return self.corpus, self.queries, self.qrels
+
+        available = len(self.queries)
+        if available == 0:
+            raise ValueError(f"Cannot sample queries from an empty {split!r} split.")
+
+        if query_ratio is not None:
+            query_count = max(1, math.floor(available * query_ratio))
+
+        if query_count > available:
+            raise ValueError(
+                f"query_count ({query_count}) exceeds the {available} queries "
+                f"in the {split!r} split."
+            )
+
+        if query_count == available:
+            return self.corpus, self.queries, self.qrels
+
+        sampled_ids = random.Random(seed).sample(sorted(self.queries), query_count)
+        sampled_queries = {qid: self.queries[qid] for qid in sampled_ids}
+        sampled_qrels = {qid: self.qrels[qid] for qid in sampled_ids}
+        return self.corpus, sampled_queries, sampled_qrels
 
     def load_corpus(self) -> dict[str, dict[str, str]]:
         self.check(fIn=self.corpus_file, ext="jsonl")

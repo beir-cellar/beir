@@ -183,7 +183,6 @@ class DenseRetrievalExactSearch(BaseSearch):
 
                 # Save embeddings for the sub-corpus if encode_output_path is provided
                 sub_corpus_ids = corpus_ids[corpus_start_idx:corpus_end_idx]
-                corpus_embeddings_file = os.path.join(encode_output_path, f"corpus.{batch_num}.pkl")
 
                 logger.info(f"Saving Corpus embeddings to {encode_output_path}")
                 save_embeddings(

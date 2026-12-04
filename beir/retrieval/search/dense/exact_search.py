@@ -10,6 +10,7 @@ if importlib.util.find_spec("faiss") is not None:
 
 from itertools import chain
 
+import numpy as np
 import torch
 from tqdm import tqdm
 
@@ -210,6 +211,16 @@ class DenseRetrievalExactSearch(BaseSearch):
         :param top_k: Number of top results to return.
         :return: Dictionary with query ids as keys and ranked corpus ids with scores as values.
         """
+        if score_function not in ("cos_sim", "dot"):
+            raise ValueError(f"Unsupported score function: {score_function}")
+
+        def prepare(embeddings):
+            if score_function == "cos_sim":
+                # Normalize only the in-memory copy, so the files can also be used for dot products.
+                embeddings = np.ascontiguousarray(embeddings, dtype=np.float32)
+                faiss.normalize_L2(embeddings)
+            return embeddings
+
         logger.info("Loading precomputed embeddings...")
         corpus_embeddings_0, corpus_ids_0 = pickle_load(corpus_embeddings_files[0])
         faiss_flat = FaissFlatSearcher(corpus_embeddings_0)
@@ -219,7 +230,7 @@ class DenseRetrievalExactSearch(BaseSearch):
             shards = tqdm(shards, desc="Loading shards into index", total=len(corpus_embeddings_files))
         all_corpus_ids = []
         for corpus_embeddings, corpus_ids in shards:
-            faiss_flat.add(corpus_embeddings)
+            faiss_flat.add(prepare(corpus_embeddings))
             all_corpus_ids += corpus_ids
 
         query_embeddings, query_ids = pickle_load(query_embeddings_file)
@@ -240,7 +251,7 @@ class DenseRetrievalExactSearch(BaseSearch):
                 faiss_flat.index = faiss.index_cpu_to_all_gpus(faiss_flat.index, co, ngpu=num_gpus)
 
         scores, retrieved_query_ids = faiss_flat.batch_search(
-            query_embeddings, top_k, batch_size=self.batch_size, quiet=not self.show_progress_bar
+            prepare(query_embeddings), top_k, batch_size=self.batch_size, quiet=not self.show_progress_bar
         )
         retrieved_corpus_ids = [[str(all_corpus_ids[x]) for x in q_dd] for q_dd in retrieved_query_ids]
 

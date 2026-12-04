@@ -239,13 +239,13 @@ class DenseRetrievalExactSearch(BaseSearch):
                 co.useFloat16 = True
                 faiss_flat.index = faiss.index_cpu_to_all_gpus(faiss_flat.index, co, ngpu=num_gpus)
 
-        scores, retrieved_query_ids = faiss_flat.batch_search(
+        scores, neighbor_indices = faiss_flat.batch_search(
             query_embeddings, top_k, batch_size=self.batch_size, quiet=not self.show_progress_bar
         )
-        retrieved_corpus_ids = [[str(all_corpus_ids[x]) for x in q_dd] for q_dd in retrieved_query_ids]
-
         self.results = {}
-        for qid, corpus_ids, score in zip(query_ids, retrieved_corpus_ids, scores):
-            self.results[qid] = {corpus_id: score for corpus_id, score in zip(corpus_ids, score)}
+        for qid, indices, query_scores in zip(query_ids, neighbor_indices, scores):
+            self.results[qid] = {
+                str(all_corpus_ids[idx]): score for idx, score in zip(indices, query_scores) if idx != -1
+            }
 
         return self.results

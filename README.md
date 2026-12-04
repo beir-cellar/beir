@@ -207,6 +207,27 @@ util.save_results(os.path.join(results_dir, f"{dataset}.json"), ndcg, _map, reca
 ```
 </details>
 
+#### Evaluate a subset of test queries
+
+Use `query_count` to set an exact number of queries or `query_ratio` to
+sample a fraction of the split. Set `seed` to reproduce the sample.
+
+This snippet reuses `data_path` and `retriever` from the examples above.
+
+```python
+corpus, queries, qrels = GenericDataLoader(data_folder=data_path).load(
+    split="test", query_ratio=0.1, seed=42
+)
+results = retriever.retrieve(corpus, queries)
+ndcg, _map, recall, precision = retriever.evaluate(qrels, results, retriever.k_values)
+```
+
+For an exact count, replace `query_ratio=0.1` with `query_count=100`
+on a split with at least 100 queries. Ratios are rounded down to a whole
+query count, with a minimum of one query for a non-empty split. Omitting both
+options uses the full split. The corpus is unchanged, and the metrics
+describe the sampled queries.
+
 <details><summary><b>Quick Example with HuggingFace</b></summary>
 if you use `encode_and_retrieve()` make sure you install faiss with `pip install faiss-cpu`.
 

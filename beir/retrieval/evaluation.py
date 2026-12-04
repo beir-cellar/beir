@@ -58,6 +58,7 @@ class EvaluateRetrieval:
         query_embeddings_file = f"{encode_output_path}/{query_filename}"
         corpus_embeddings_files = glob.glob(f"{encode_output_path}/{corpus_filename}")
 
+        kwargs.setdefault("score_function", self.score_function)
         return self.retriever.search_from_files(
             query_embeddings_file=query_embeddings_file,
             corpus_embeddings_files=corpus_embeddings_files,

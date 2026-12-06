@@ -50,6 +50,8 @@ def recall_cap(
     for query_id, doc_scores in results.items():
         top_hits = sorted(doc_scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
         query_relevant_docs = [doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0]
+        if not query_relevant_docs:
+            continue
         for k in k_values:
             retrieved_docs = [row[0] for row in top_hits[0:k] if qrels[query_id].get(row[0], 0) > 0]
             denominator = min(len(query_relevant_docs), k)

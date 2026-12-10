@@ -17,6 +17,8 @@ def mrr(
     logging.info("\n")
 
     for query_id, doc_scores in results.items():
+        if query_id not in qrels:
+            continue
         top_hits[query_id] = sorted(doc_scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
 
     for query_id in top_hits:
@@ -48,6 +50,8 @@ def recall_cap(
     logging.info("\n")
 
     for query_id, doc_scores in results.items():
+        if query_id not in qrels:
+            continue
         top_hits = sorted(doc_scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
         query_relevant_docs = [doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0]
         for k in k_values:
@@ -80,7 +84,9 @@ def hole(
     k_max = max(k_values)
     logging.info("\n")
 
-    for _, scores in results.items():
+    for query_id, scores in results.items():
+        if query_id not in qrels:
+            continue
         top_hits = sorted(scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
         for k in k_values:
             hole_docs = [row[0] for row in top_hits[0:k] if row[0] not in annotated_corpus]
@@ -107,6 +113,8 @@ def top_k_accuracy(
     logging.info("\n")
 
     for query_id, doc_scores in results.items():
+        if query_id not in qrels:
+            continue
         top_hits[query_id] = [
             item[0] for item in sorted(doc_scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
         ]

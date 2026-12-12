@@ -73,15 +73,11 @@ class EvaluateRetrieval:
         ignore_identical_ids: bool = True,
     ) -> tuple[dict[str, float], dict[str, float], dict[str, float], dict[str, float]]:
         if ignore_identical_ids:
-            logger.info(
-                "For evaluation, we ignore identical query and document ids (default), please explicitly set ``ignore_identical_ids=False`` to ignore this."
-            )
-            popped = []
-            for qid, rels in results.items():
-                for pid in list(rels):
-                    if qid == pid:
-                        results[qid].pop(pid)
-                        popped.append(pid)
+            logger.info("Ignoring identical query and document IDs; set ignore_identical_ids=False to include them.")
+            results = {
+                qid: {pid: score for pid, score in rels.items() if pid != qid} if qid in rels else rels
+                for qid, rels in results.items()
+            }
 
         ndcg = {}
         _map = {}

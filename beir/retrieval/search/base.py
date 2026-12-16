@@ -14,7 +14,6 @@ class BaseSearch(ABC):
     ) -> dict[str, dict[str, float]]:
         pass
 
-    @abstractmethod
     def encode(
         self,
         corpus: dict[str, dict[str, str]],
@@ -25,9 +24,8 @@ class BaseSearch(ABC):
         corpus_filename: str = "corpus.*.pkl",
         **kwargs,
     ) -> None:
-        pass
+        raise NotImplementedError(f"{type(self).__name__} does not support saving embeddings to files.")
 
-    @abstractmethod
     def search_from_files(
         self,
         query_embeddings_file: str,
@@ -35,4 +33,4 @@ class BaseSearch(ABC):
         top_k: int,
         **kwargs,
     ) -> dict[str, dict[str, float]]:
-        pass
+        raise NotImplementedError(f"{type(self).__name__} does not support searching saved embeddings.")

@@ -33,6 +33,7 @@ class SparseSearch(BaseSearch):
         logging.info("Computing document embeddings and creating sparse matrix")
         self.sparse_matrix = self.model.encode_corpus(documents, batch_size=self.batch_size)
 
+        self.results = {}
         logging.info("Starting to Retrieve...")
         for start_idx in trange(0, len(queries), desc="query"):
             qid = query_ids[start_idx]
@@ -43,9 +44,14 @@ class SparseSearch(BaseSearch):
                 scores = self.sparse_matrix.dot(query_tokens)
             else:
                 # used for SPARTA, query weights are not considered (i.e. binary)!
-                scores = np.asarray(self.sparse_matrix[query_tokens, :].sum(axis=0)).squeeze(0)
+                scores = np.asarray(self.sparse_matrix[query_tokens, :].sum(axis=0)).reshape(-1)
 
-            top_k_ind = np.argpartition(scores, -top_k)[-top_k:]
+            k = min(top_k, len(doc_ids))
+            if k <= 0:
+                self.results[qid] = {}
+                continue
+
+            top_k_ind = np.argpartition(scores, -k)[-k:]
             self.results[qid] = {doc_ids[pid]: float(scores[pid]) for pid in top_k_ind if doc_ids[pid] != qid}
 
         return self.results

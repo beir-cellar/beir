@@ -140,15 +140,18 @@ def save_runfile(
     with open(output_file, "w") as fOut:
         for qid, doc_dict in results.items():
             sorted_docs = sorted(doc_dict.items(), key=lambda item: item[1], reverse=True)[:top_k]
-            for doc_id, score in sorted_docs:
-                fOut.write(f"{qid} Q0 {doc_id} 0 {score} {run_name}\n")
+            for rank, (doc_id, score) in enumerate(sorted_docs, start=1):
+                fOut.write(f"{qid} Q0 {doc_id} {rank} {score} {run_name}\n")
 
 
 def load_runfile(input_file: str) -> dict[str, dict[str, float]]:
     results = {}
     with open(input_file, encoding="utf-8") as fIn:
         for line in fIn:
-            qid, _, doc_id, _, score, _ = line.strip().split(" ")
+            stripped = line.strip()
+            if not stripped:
+                continue
+            qid, _, doc_id, _, score, _ = stripped.split()
             if qid not in results:
                 results[qid] = {}
             results[qid][doc_id] = float(score)

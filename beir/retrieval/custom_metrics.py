@@ -8,6 +8,7 @@ def mrr(
     results: dict[str, dict[str, float]],
     k_values: list[int],
 ) -> tuple[dict[str, float]]:
+    k_values = list(dict.fromkeys(k_values))
     MRR = {}
 
     for k in k_values:
@@ -39,6 +40,7 @@ def recall_cap(
     results: dict[str, dict[str, float]],
     k_values: list[int],
 ) -> tuple[dict[str, float]]:
+    k_values = list(dict.fromkeys(k_values))
     capped_recall = {}
 
     for k in k_values:
@@ -67,6 +69,7 @@ def hole(
     results: dict[str, dict[str, float]],
     k_values: list[int],
 ) -> tuple[dict[str, float]]:
+    k_values = list(dict.fromkeys(k_values))
     Hole = {}
 
     for k in k_values:
@@ -98,6 +101,7 @@ def top_k_accuracy(
     results: dict[str, dict[str, float]],
     k_values: list[int],
 ) -> tuple[dict[str, float]]:
+    k_values = list(dict.fromkeys(k_values))
     top_k_acc = {}
 
     for k in k_values:

@@ -82,10 +82,14 @@ def save_embeddings(
     :param embeddings: The embeddings to save.
     :param output_path: The path where the embeddings will be saved.
     """
-    os.makedirs(os.path.dirname(output_filename), exist_ok=True)
+    parent_dir = os.path.dirname(output_filename)
+    if parent_dir:
+        os.makedirs(parent_dir, exist_ok=True)
 
-    if isinstance(embeddings[0], torch.Tensor):
-        embeddings = embeddings.cpu().detach().numpy()  # Convert to numpy array if it's a tensor
+    if isinstance(embeddings, torch.Tensor):
+        embeddings = embeddings.cpu().detach().numpy()
+    elif isinstance(embeddings, list) and len(embeddings) > 0 and isinstance(embeddings[0], torch.Tensor):
+        embeddings = np.asarray([emb.cpu().detach().numpy() for emb in embeddings])
 
     with open(output_filename, "wb") as f:
         pickle.dump((embeddings, text_ids), f)

@@ -72,6 +72,7 @@ class EvaluateRetrieval:
         k_values: list[int],
         ignore_identical_ids: bool = True,
     ) -> tuple[dict[str, float], dict[str, float], dict[str, float], dict[str, float]]:
+        k_values = list(dict.fromkeys(k_values))
         if ignore_identical_ids:
             logger.info(
                 "For evaluation, we ignore identical query and document ids (default), please explicitly set ``ignore_identical_ids=False`` to ignore this."

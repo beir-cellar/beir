@@ -1,6 +1,12 @@
 from __future__ import annotations
 
 import logging
+from operator import itemgetter
+
+
+def _top_hits(doc_scores: dict[str, float], k: int) -> list[tuple[str, float]]:
+    """Break score ties by descending document ID, as in pytrec_eval."""
+    return sorted(doc_scores.items(), key=itemgetter(1, 0), reverse=True)[:k]
 
 
 def mrr(
@@ -17,7 +23,7 @@ def mrr(
     logging.info("\n")
 
     for query_id, doc_scores in results.items():
-        top_hits[query_id] = sorted(doc_scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
+        top_hits[query_id] = _top_hits(doc_scores, k_max)
 
     for query_id in top_hits:
         query_relevant_docs = set([doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0])
@@ -48,7 +54,7 @@ def recall_cap(
     logging.info("\n")
 
     for query_id, doc_scores in results.items():
-        top_hits = sorted(doc_scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
+        top_hits = _top_hits(doc_scores, k_max)
         query_relevant_docs = [doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0]
         for k in k_values:
             retrieved_docs = [row[0] for row in top_hits[0:k] if qrels[query_id].get(row[0], 0) > 0]
@@ -81,7 +87,7 @@ def hole(
     logging.info("\n")
 
     for _, scores in results.items():
-        top_hits = sorted(scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
+        top_hits = _top_hits(scores, k_max)
         for k in k_values:
             hole_docs = [row[0] for row in top_hits[0:k] if row[0] not in annotated_corpus]
             Hole[f"Hole@{k}"] += len(hole_docs) / k
@@ -107,9 +113,7 @@ def top_k_accuracy(
     logging.info("\n")
 
     for query_id, doc_scores in results.items():
-        top_hits[query_id] = [
-            item[0] for item in sorted(doc_scores.items(), key=lambda item: item[1], reverse=True)[0:k_max]
-        ]
+        top_hits[query_id] = [doc_id for doc_id, _ in _top_hits(doc_scores, k_max)]
 
     for query_id in top_hits:
         query_relevant_docs = set([doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0])

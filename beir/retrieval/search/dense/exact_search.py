@@ -119,8 +119,11 @@ class DenseRetrievalExactSearch(BaseSearch):
                             # If item is larger than the smallest in the heap, push it on the heap then pop the smallest element
                             heapq.heappushpop(result_heaps[query_id], (score, corpus_id))
 
-        for qid in result_heaps:
-            for score, corpus_id in result_heaps[qid]:
+        for qid, hits in result_heaps.items():
+            # Per-chunk sorting does not survive insertion into the global min-heap.
+            if return_sorted:
+                hits.sort(key=lambda hit: hit[0], reverse=True)
+            for score, corpus_id in hits:
                 self.results[qid][corpus_id] = score
 
         return self.results

@@ -363,7 +363,9 @@ class HNSWSQFaissSearch(DenseRetrievalFaissSearch):
         logger.info(f"Parameters Required: quantizer_type: {self.qname}")
 
         qtype = getattr(faiss.ScalarQuantizer, self.qname)
-        base_index = faiss.IndexHNSWSQ(self.dim_size + 1, qtype, self.hnsw_store_n)
+        # FaissTrainIndex passes unaugmented vectors. Inner product also scores
+        # cosine queries when the model normalizes both sets of embeddings.
+        base_index = faiss.IndexHNSWSQ(self.dim_size, qtype, self.hnsw_store_n, faiss.METRIC_INNER_PRODUCT)
         base_index.hnsw.efSearch = self.hnsw_ef_search
         base_index.hnsw.efConstruction = self.hnsw_ef_construction
         self.faiss_index = FaissTrainIndex.build(faiss_ids, corpus_embeddings, base_index)
